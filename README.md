@@ -6,7 +6,7 @@ SkillMatrix helps HR teams, department leaders, and learning & development teams
 
 ## Monorepo
 
-- `apps/api` — Express + TypeScript API, MongoDB/Mongoose connection, Zod environment validation, Helmet/CORS, health endpoint and centralized errors.
+- `apps/api` — Express + TypeScript API, MongoDB/Mongoose, Zod validation, authentication, tenant membership and RBAC.
 - `apps/web` — React + TypeScript + Vite workspace shell.
 - `docs/` — product and milestone engineering plans.
 
@@ -20,6 +20,7 @@ SkillMatrix helps HR teams, department leaders, and learning & development teams
 
 ```bash
 cp .env.example .env
+# Replace JWT_ACCESS_SECRET with a unique random secret of at least 32 characters.
 npm install
 docker compose up -d mongo
 npm run dev
@@ -27,6 +28,25 @@ npm run dev
 
 API health: http://localhost:4000/health  
 Web app: http://localhost:5173
+
+## Authentication API
+
+- `POST /api/v1/auth/register` — create an account and initial organization workspace (first member is owner).
+- `POST /api/v1/auth/login` — authenticate with email/password.
+- `POST /api/v1/auth/refresh` — rotate the HttpOnly refresh cookie and issue a short-lived access token.
+- `POST /api/v1/auth/logout` and `POST /api/v1/auth/logout-all` — revoke current or all refresh sessions.
+- `GET /api/v1/auth/me` — current user and active organization memberships.
+- `GET /api/v1/organizations/:organizationId` — tenant-scoped organization summary.
+- `GET /api/v1/organizations/:organizationId/members` — permission-scoped, paginated member list.
+- `POST /api/v1/organizations/:organizationId/members` and `DELETE /api/v1/organizations/:organizationId/members/:membershipId` — member administration.
+
+Protected endpoints require `Authorization: Bearer <access-token>`. The refresh token is held only in an HttpOnly cookie; clients must use credentialed requests and must not persist tokens in localStorage.
+
+## Security boundaries
+
+Passwords are bcrypt-hashed. Access JWTs validate issuer, audience and expiry. Refresh tokens are opaque, stored as SHA-256 digests, rotated on use and revoked on logout; reuse of a revoked token revokes its session family. Organization access is resolved from the authenticated user and active membership, never from client-supplied role claims. Owner memberships cannot be removed through the member-removal endpoint; a dedicated ownership-transfer workflow is required. Cookie refresh/logout operations require the configured web origin.
+
+Configure `JWT_ACCESS_SECRET` with a cryptographically random value of at least 32 characters. The value in `.env.example` and Docker Compose is a local placeholder only and must never be used in production. Use HTTPS and `COOKIE_SECURE=true` in production.
 
 ## Quality commands
 
@@ -48,7 +68,3 @@ npm run build
 ## Product boundaries
 
 Skill scores are transparent decision-support signals, not automated employment decisions. No hidden employee ranking, inferred sensitive traits, or unsupported certification verification is included.
-
-## Security note
-
-Milestone 1 provides infrastructure scaffolding only. Authentication, authorization and tenant isolation are not yet implemented; they are scoped to Milestone 2.
