@@ -12,7 +12,7 @@ SkillMatrix helps HR teams, department leaders, and learning & development teams
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 20.19+
 - npm 10+
 - Docker (optional, for local MongoDB)
 
@@ -55,6 +55,8 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+CI also runs MongoDB-backed authentication/tenant integration tests and an npm dependency audit. The latest audited dependency tree had zero reported vulnerabilities.
 
 ## Milestones
 
