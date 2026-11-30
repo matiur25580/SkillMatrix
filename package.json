@@ -2,7 +2,10 @@
   "name": "skillmatrix",
   "version": "0.1.0",
   "private": true,
-  "workspaces": ["apps/api", "apps/web"],
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "npm --workspace @skillmatrix/api run dev",
@@ -19,5 +22,8 @@
     "prettier": "^3.4.2",
     "typescript": "^5.7.2"
   },
-  "engines": { "node": ">=20.18.0", "npm": ">=10.8.0" }
+  "engines": {
+    "node": ">=20.19.0",
+    "npm": ">=10.8.0"
+  }
 }
