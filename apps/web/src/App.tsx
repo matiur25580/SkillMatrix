@@ -39,10 +39,11 @@ export default function App(){
   return()=>{mounted=false;};
  },[]);
  useEffect(()=>{
-  if(!token||!activeOrg){setMembers([]);return;}
+  const selected=memberships.find(m=>m.id===activeOrg);
+  if(!token||!activeOrg||!selected||!["owner","hr_admin"].includes(selected.role)){setMembers([]);return;}
   api<{items:Member[]}>(`/api/v1/organizations/${activeOrg}/members`,token)
    .then(data=>setMembers(data.items)).catch(e=>setError(e.message));
- },[token,activeOrg]);
+ },[token,activeOrg,memberships]);
  async function submit(event:FormEvent){
   event.preventDefault();setBusy(true);setError("");setNotice("");
   try{
