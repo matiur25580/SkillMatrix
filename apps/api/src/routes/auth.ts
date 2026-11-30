@@ -23,7 +23,7 @@ router.post("/register",authLimiter,asyncHandler(async(req,res)=>{
  const user=await User.create({email:parsed.data.email.toLowerCase(),displayName:parsed.data.displayName,passwordHash:await hashPassword(parsed.data.password)});
  let organization:Awaited<ReturnType<typeof Organization.create>>|undefined;
  try {
-  const slug=parsed.data.organizationName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+randomBytes(3).toString("hex");
+  const slug=(parsed.data.organizationName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"workspace")+"-"+randomBytes(3).toString("hex");
   organization=await Organization.create({name:parsed.data.organizationName,slug});
   await Membership.create({userId:user._id,organizationId:organization._id,role:"owner",status:"active"});
  } catch(error) {
