@@ -15,25 +15,28 @@ const router=Router();
 const authLimiter=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:"draft-7",legacyHeaders:false});
 const registerSchema=z.object({displayName:z.string().trim().min(2).max(100),email:z.string().trim().email().max(254),password:z.string().min(12).max(128),organizationName:z.string().trim().min(2).max(120)});
 const loginSchema=z.object({email:z.string().trim().email().max(254),password:z.string().min(1).max(128)});
-const publicUser=(user:{id:string;email:string;displayName:string})=>({id:user.id,email:user.email,displayName:user.displayName});
+const publicUser=(user:{_id:{toString:()=>string};email:string;displayName:string})=>({id:user._id.toString(),email:user.email,displayName:user.displayName});
 router.post("/register",authLimiter,asyncHandler(async(req,res)=>{
  const parsed=registerSchema.safeParse(req.body);
  if(!parsed.success) throw new AppError(400,"Invalid registration details");
  const user=await User.create({email:parsed.data.email.toLowerCase(),displayName:parsed.data.displayName,passwordHash:await hashPassword(parsed.data.password)});
- let organization:Awaited<ReturnType<typeof Organization.create>>|undefined;
+ const organizationName=parsed.data.organizationName;
+ const slug=(organizationName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"workspace")+"-"+randomBytes(3).toString("hex");
+ let organizationId:string|undefined;
  try {
-  const slug=(parsed.data.organizationName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"workspace")+"-"+randomBytes(3).toString("hex");
-  organization=await Organization.create({name:parsed.data.organizationName,slug});
+  const organization=await Organization.create({name:organizationName,slug});
+  organizationId=organization._id.toString();
   await Membership.create({userId:user._id,organizationId:organization._id,role:"owner",status:"active"});
  } catch(error) {
   await User.deleteOne({_id:user._id});
-  if(organization) await Organization.deleteOne({_id:organization._id});
+  if(organizationId) await Organization.deleteOne({_id:organizationId});
   if(error&&typeof error==="object"&&"code" in error&&error.code===11000) throw new AppError(409,"An account or organization with these details already exists");
   throw error;
  }
+ if(!organizationId) throw new AppError(500,"Organization setup failed");
  const session=await createRefreshSession(user._id);
  setRefreshCookie(res,session.token);
- res.status(201).json({accessToken:signAccessToken(user.id,user.email),user:publicUser(user),organization:{id:organization.id,name:organization.name,slug:organization.slug,role:"owner"}});
+ res.status(201).json({accessToken:signAccessToken(user._id.toString(),user.email),user:publicUser(user),organization:{id:organizationId,name:organizationName,slug,role:"owner"}});
 }));
 router.post("/login",authLimiter,asyncHandler(async(req,res)=>{
  const parsed=loginSchema.safeParse(req.body);
