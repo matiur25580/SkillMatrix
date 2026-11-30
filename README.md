@@ -4,21 +4,40 @@
 
 SkillMatrix helps HR teams, department leaders, and learning & development teams maintain a structured view of workforce skills, proficiency, certifications, assessments, and capability gaps.
 
-## Product modules
-- Tenant workspaces, employee directory, teams, roles, and permissions
-- Skills taxonomy, competency frameworks, and role-based skill expectations
-- Employee skill profiles with proficiency levels and evidence references
-- Assessments, manager validation, and assessment history
-- Skills-gap analysis, learning plans, and certification expiry tracking
-- Internal mobility, succession-readiness signals, and audit reporting
+## Monorepo
 
-## Engineering direction
-- React + TypeScript + Vite; Express + TypeScript; MongoDB/Mongoose
-- Tenant-scoped RBAC, server-derived identity, validated state transitions
-- Versioned assessment definitions, explainable gap calculations, and evidence metadata
-- Search, filters, pagination, indexes, and integration tests for tenant boundaries
+- `apps/api` — Express + TypeScript API, MongoDB/Mongoose connection, Zod environment validation, Helmet/CORS, health endpoint and centralized errors.
+- `apps/web` — React + TypeScript + Vite workspace shell.
+- `docs/` — product and milestone engineering plans.
 
-## Milestone plan
+## Requirements
+
+- Node.js 20+
+- npm 10+
+- Docker (optional, for local MongoDB)
+
+## Local development
+
+```bash
+cp .env.example .env
+npm install
+docker compose up -d mongo
+npm run dev
+```
+
+API health: http://localhost:4000/health  
+Web app: http://localhost:5173
+
+## Quality commands
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+## Milestones
+
 1. Monorepo foundation, CI, configuration, API and frontend shells
 2. Authentication, organizations, memberships, and RBAC
 3. Employee, team, job-role, and skills taxonomy registry
@@ -26,5 +45,10 @@ SkillMatrix helps HR teams, department leaders, and learning & development teams
 5. Gap analysis, learning plans, certifications, and mobility workflows
 6. Analytics, audit, security review, and operational hardening
 
-## Boundaries
+## Product boundaries
+
 Skill scores are transparent decision-support signals, not automated employment decisions. No hidden employee ranking, inferred sensitive traits, or unsupported certification verification is included.
+
+## Security note
+
+Milestone 1 provides infrastructure scaffolding only. Authentication, authorization and tenant isolation are not yet implemented; they are scoped to Milestone 2.
