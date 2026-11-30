@@ -13,6 +13,7 @@ import {requireRefreshOrigin,readRefreshCookie} from "../middleware/security.js"
 import {clearRefreshCookie,createRefreshSession,hashPassword,hashRefreshToken,setRefreshCookie,signAccessToken,verifyPassword} from "../services/auth.js";
 const router=Router();
 const authLimiter=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:"draft-7",legacyHeaders:false});
+const refreshLimiter=rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:"draft-7",legacyHeaders:false});
 const registerSchema=z.object({displayName:z.string().trim().min(2).max(100),email:z.string().trim().email().max(254),password:z.string().min(12).max(128),organizationName:z.string().trim().min(2).max(120)});
 const loginSchema=z.object({email:z.string().trim().email().max(254),password:z.string().min(1).max(128)});
 const publicUser=(user:{_id:{toString:()=>string};email:string;displayName:string})=>({id:user._id.toString(),email:user.email,displayName:user.displayName});
@@ -51,7 +52,7 @@ router.post("/login",authLimiter,asyncHandler(async(req,res)=>{
   return {id:org.id,name:org.name,slug:org.slug,role:item.role};
  })});
 }));
-router.post("/refresh",requireRefreshOrigin,asyncHandler(async(req,res)=>{
+router.post("/refresh",refreshLimiter,requireRefreshOrigin,asyncHandler(async(req,res)=>{
  const raw=readRefreshCookie(req.headers.cookie);
  if(!raw) throw new AppError(401,"Refresh session required");
  const session=await RefreshSession.findOne({tokenHash:hashRefreshToken(raw)}).select("+tokenHash");
