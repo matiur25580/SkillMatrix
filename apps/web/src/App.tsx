@@ -5,7 +5,7 @@ type Membership={id:string;name:string;slug:string;role:string};
 type Member={id:string;user:{id:string;email:string;displayName:string};role:string;status:string};
 const API=(import.meta.env.VITE_API_BASE_URL as string|undefined)||"http://localhost:4000";
 async function api<T>(path:string,token?:string,init:RequestInit={}):Promise<T>{
- const response=await fetch(API+path,{...init,credentials:"include",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{}),...(init.headers||{})}});
+ const response=await fetch(API+path,{...init,credentials:"include",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{}),}});
  if(!response.ok){const body=await response.json().catch(()=>null);throw new Error(body?.error?.message||"The request could not be completed");}
  if(response.status===204)return undefined as T;
  return response.json() as Promise<T>;
