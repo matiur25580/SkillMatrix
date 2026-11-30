@@ -21,7 +21,7 @@ export function setRefreshCookie(res:Response,token:string):void {
  res.cookie("sm_refresh",token,{httpOnly:true,secure:isProduction||env.COOKIE_SECURE==="true",sameSite:isProduction?"none":"lax",path:"/api/v1/auth",maxAge:env.REFRESH_TOKEN_TTL_DAYS*86400000});
 }
 export function clearRefreshCookie(res:Response):void {
- res.clearCookie("sm_refresh",{httpOnly:true,secure:isProduction||env.COOKIE_SECURE==="true",sameSite:"strict",path:"/api/v1/auth"});
+ res.clearCookie("sm_refresh",{httpOnly:true,secure:isProduction||env.COOKIE_SECURE==="true",sameSite:isProduction?"none":"lax",path:"/api/v1/auth"});
 }
 export async function createRefreshSession(userId:Types.ObjectId,familyId=randomBytes(16).toString("hex")) {
  const token=createRefreshToken();
