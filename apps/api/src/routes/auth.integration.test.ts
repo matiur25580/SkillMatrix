@@ -76,4 +76,28 @@ describe("identity and tenant access integration",()=>{
   const removeOwner=await request(app).delete(`/api/v1/organizations/${owner.organization.id}/members/${ownerMembership.id}`).set("Authorization",`Bearer ${owner.token}`);
   expect(removeOwner.status).toBe(409);
  });
+
+ it("revokes the current refresh session on logout and all sessions on logout-all",async()=>{
+  const current=await register("logout@example.com","Logout Workspace");
+  const logout=await request(app).post("/api/v1/auth/logout").set("Origin",origin).set("Cookie",current.cookie);
+  expect(logout.status).toBe(204);
+  const afterLogout=await request(app).post("/api/v1/auth/refresh").set("Origin",origin).set("Cookie",current.cookie);
+  expect(afterLogout.status).toBe(401);
+  const all=await register("logout-all@example.com","Logout All Workspace");
+  const logoutAll=await request(app).post("/api/v1/auth/logout-all").set("Authorization",`Bearer ${all.token}`);
+  expect(logoutAll.status).toBe(204);
+  const afterLogoutAll=await request(app).post("/api/v1/auth/refresh").set("Origin",origin).set("Cookie",all.cookie);
+  expect(afterLogoutAll.status).toBe(401);
+ });
+
+ it("denies organization access after a membership is suspended",async()=>{
+  const owner=await register("suspend-owner@example.com","Suspended Membership Org");
+  const employee=await register("suspend-employee@example.com","Employee Home Org");
+  const add=await request(app).post(`/api/v1/organizations/${owner.organization.id}/members`)
+   .set("Authorization",`Bearer ${owner.token}`).send({email:"suspend-employee@example.com",role:"employee"});
+  expect(add.status).toBe(201);
+  await Membership.updateOne({userId:employee.user.id,organizationId:owner.organization.id},{$set:{status:"suspended"}});
+  const denied=await request(app).get(`/api/v1/organizations/${owner.organization.id}`).set("Authorization",`Bearer ${employee.token}`);
+  expect(denied.status).toBe(404);
+ });
 });
