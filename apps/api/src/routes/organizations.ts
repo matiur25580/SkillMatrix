@@ -1,7 +1,7 @@
 import {Router} from "express";
 import {z} from "zod";
 import {Organization} from "../models/Organization.js";
-import {Membership,organizationRoles} from "../models/Membership.js";
+import {Membership} from "../models/Membership.js";
 import {User} from "../models/User.js";
 import {asyncHandler} from "../middleware/asyncHandler.js";
 import {requireAuth} from "../middleware/auth.js";
@@ -43,11 +43,7 @@ router.post("/:organizationId/members",requireOrganizationPermission("members:ma
 router.delete("/:organizationId/members/:membershipId",requireOrganizationPermission("members:manage"),asyncHandler(async(req,res)=>{
  const target=await Membership.findOne({_id:req.params.membershipId,organizationId:req.params.organizationId,status:"active"});
  if(!target) throw new AppError(404,"Membership not found");
- if(target.role==="owner") {
-  if(req.membership?.role!=="owner") throw new AppError(403,"Only an owner can remove another owner");
-  const count=await Membership.countDocuments({organizationId:req.params.organizationId,role:"owner",status:"active"});
-  if(count<=1) throw new AppError(409,"The last active organization owner cannot be removed");
- }
+ if(target.role==="owner") throw new AppError(409,"Owner memberships require a dedicated ownership-transfer workflow and cannot be removed here");
  await target.deleteOne();res.status(204).end();
 }));
 export default router;
