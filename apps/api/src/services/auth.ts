@@ -18,7 +18,7 @@ export function verifyAccessToken(token:string):JwtPayload {
 export const createRefreshToken=()=>randomBytes(48).toString("base64url");
 export const hashRefreshToken=(token:string)=>createHash("sha256").update(token).digest("hex");
 export function setRefreshCookie(res:Response,token:string):void {
- res.cookie("sm_refresh",token,{httpOnly:true,secure:isProduction||env.COOKIE_SECURE==="true",sameSite:"strict",path:"/api/v1/auth",maxAge:env.REFRESH_TOKEN_TTL_DAYS*86400000});
+ res.cookie("sm_refresh",token,{httpOnly:true,secure:isProduction||env.COOKIE_SECURE==="true",sameSite:isProduction?"none":"lax",path:"/api/v1/auth",maxAge:env.REFRESH_TOKEN_TTL_DAYS*86400000});
 }
 export function clearRefreshCookie(res:Response):void {
  res.clearCookie("sm_refresh",{httpOnly:true,secure:isProduction||env.COOKIE_SECURE==="true",sameSite:"strict",path:"/api/v1/auth"});
