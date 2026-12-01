@@ -9,12 +9,24 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      JWT_ACCESS_SECRET: ci-only-test-secret-not-for-production-123456789
+      MONGODB_URI: mongodb://127.0.0.1:27017/skillmatrix_test
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm install
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const a=require("/tmp/npm-audit.json"); const packages=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,advisories:(v.via||[]).filter(x=>typeof x==="object").map(x=>({title:x.title,url:x.url,range:x.range}))})); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities,packages},null,2))'
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
