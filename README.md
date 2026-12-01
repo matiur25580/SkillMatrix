@@ -48,7 +48,7 @@ Passwords are bcrypt-hashed. Access JWTs validate issuer, audience and expiry. R
 
 Configure `JWT_ACCESS_SECRET` with a cryptographically random value of at least 32 characters. The value in `.env.example` and Docker Compose is a local placeholder only and must never be used in production. Use HTTPS and `COOKIE_SECURE=true` in production.
 
-## Quality commands
+## Skill profiles and assessments (Milestone 4)\n\n- GET/POST /skill-profiles — tenant-scoped employee skill proficiency profiles (1–5), declared source and notes.\n- GET/POST /assessment-templates; POST /assessment-templates/:templateId/publish — version-snapshotted question templates.\n- GET/POST /assessments — list and assign published templates to active employees.\n- PATCH /assessments/:assessmentId/responses — draft-only responses and evidence metadata references.\n- POST /assessments/:assessmentId/submit — validate required answers and lock the submission.\n- POST /assessments/:assessmentId/review — reviewer decision and deterministic weighted rating score. Accepted reviews update mapped skill profiles.\n\nAll endpoints inherit active tenant membership; mutations require workforce:manage. Evidence records contain metadata and opaque storage references only; this milestone does not upload or retrieve files. Scores are transparent decision-support signals, not automated employment decisions.\n\n## Quality commands
 
 ```bash
 npm run typecheck
