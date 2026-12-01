@@ -100,4 +100,31 @@ describe("identity and tenant access integration",()=>{
   const denied=await request(app).get(`/api/v1/organizations/${owner.organization.id}`).set("Authorization",`Bearer ${employee.token}`);
   expect(denied.status).toBe(404);
  });
+ it("runs a tenant-scoped assessment lifecycle and updates accepted skill profiles",async()=>{
+  const owner=await register("assessment-owner@example.com","Assessment Org");
+  const base=`/api/v1/organizations/${owner.organization.id}/workforce`;
+  const headers={Authorization:`Bearer ${owner.token}`};
+  const skill=await request(app).post(base+"/skills").set(headers).send({name:"Incident Response",code:"IR",category:"Operations"});
+  expect(skill.status).toBe(201);
+  const employee=await request(app).post(base+"/employees").set(headers).send({employeeCode:"EMP-ASSESS",displayName:"Alex Morgan"});
+  expect(employee.status).toBe(201);
+  const template=await request(app).post(base+"/assessment-templates").set(headers).send({name:"Operations competency",questions:[{key:"incident-rating",prompt:"Rate incident response proficiency",type:"rating",required:true,skillId:skill.body.skill._id,weight:2},{key:"notes",prompt:"Describe a recent incident",type:"text",required:false}]});
+  expect(template.status).toBe(201);
+  const published=await request(app).post(base+`/assessment-templates/${template.body.template._id}/publish`).set(headers);
+  expect(published.status).toBe(200);
+  const assigned=await request(app).post(base+"/assessments").set(headers).send({employeeId:employee.body.employee._id,templateId:template.body.template._id});
+  expect(assigned.status).toBe(201);
+  const assessmentId=assigned.body.assessment._id;
+  const response=await request(app).patch(base+`/assessments/${assessmentId}/responses`).set(headers).send({responses:[{questionKey:"incident-rating",rating:4,evidence:[{fileName:"review.pdf",contentType:"application/pdf",sizeBytes:1024,sha256:"a".repeat(64),storageProvider:"private-object-store",storageKey:"tenant/opaque/ref-1"}]}]});
+  expect(response.status).toBe(200);
+  const submitted=await request(app).post(base+`/assessments/${assessmentId}/submit`).set(headers);
+  expect(submitted.status).toBe(200);expect(submitted.body.assessment.status).toBe("submitted");
+  const locked=await request(app).patch(base+`/assessments/${assessmentId}/responses`).set(headers).send({responses:[]});
+  expect(locked.status).toBe(404);
+  const reviewed=await request(app).post(base+`/assessments/${assessmentId}/review`).set(headers).send({decision:"accepted",comment:"Evidence reviewed"});
+  expect(reviewed.status).toBe(200);expect(reviewed.body.assessment.score).toBe(4);
+  const profiles=await request(app).get(base+`/skill-profiles?employeeId=${employee.body.employee._id}`).set(headers);
+  expect(profiles.status).toBe(200);expect(profiles.body.items).toHaveLength(1);expect(profiles.body.items[0].proficiency).toBe(4);expect(profiles.body.items[0].source).toBe("assessment");
+ });
+
 });
