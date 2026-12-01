@@ -48,6 +48,20 @@ Passwords are bcrypt-hashed. Access JWTs validate issuer, audience and expiry. R
 
 Configure `JWT_ACCESS_SECRET` with a cryptographically random value of at least 32 characters. The value in `.env.example` and Docker Compose is a local placeholder only and must never be used in production. Use HTTPS and `COOKIE_SECURE=true` in production.
 
+## Workforce registry API (Milestone 3)
+
+All workforce routes are tenant-scoped under `/api/v1/organizations/:organizationId/workforce` and require an access token plus an active organization membership. Workforce read/write permissions are currently restricted to organization owners and HR administrators; other roles receive a 403 rather than broad directory access.
+
+- `GET/POST /teams` — list and create organization teams.
+- `GET/POST /job-roles` — list and create job-role taxonomy entries.
+- `GET/POST /skills` — list and create categorized skills.
+- `GET/POST /employees` — list and create employee records.
+- `PATCH /employees/:employeeId` — update employee profile, team/job-role assignment, or employment status.
+
+List endpoints support `page`, `limit` (maximum 100), `q` search, and status filtering. Employee codes, team codes, job-role codes, and skill codes are unique within an organization. Employee team/job-role references are validated against the same tenant; a record from another organization cannot be assigned. Employee status values are `active`, `on_leave`, and `inactive`.
+
+The registry deliberately does not yet include employee login accounts, performance ratings, inferred skills, automated employment recommendations, or external HRIS synchronization.
+
 ## Quality commands
 
 ```bash
