@@ -8,6 +8,7 @@ import {Membership} from "../models/Membership.js";
 import {RefreshSession} from "../models/RefreshSession.js";
 import {Employee,JobRole,Skill,Team} from "../models/Workforce.js";
 import {AssessmentTemplate,SkillAssessment,SkillProfile} from "../models/SkillIntelligence.js";
+import {hashPassword,signAccessToken} from "../services/auth.js";
 
 const app=createApp();
 const origin="http://localhost:5173";
@@ -128,7 +129,10 @@ describe("identity and tenant access integration",()=>{
  });
 
  it("runs a tenant-scoped assessment lifecycle and updates accepted skill profiles",async()=>{
-  const owner=await register("assessment-owner@example.com","Assessment Org");
+  const user=await User.create({email:"assessment-owner@example.com",displayName:"Assessment Owner",passwordHash:await hashPassword("test-password-long-123")});
+  const organization=await Organization.create({name:"Assessment Org",slug:"assessment-org"});
+  await Membership.create({userId:user._id,organizationId:organization._id,role:"owner",status:"active"});
+  const owner={token:signAccessToken(user.id,user.email),organization:{id:organization.id}};
   const base=`/api/v1/organizations/${owner.organization.id}/workforce`;
   const headers={Authorization:`Bearer ${owner.token}`};
   const skill=await request(app).post(base+"/skills").set(headers).send({name:"Incident Response",code:"IR",category:"Operations"});
