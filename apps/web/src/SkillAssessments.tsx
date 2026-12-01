@@ -1,5 +1,5 @@
 import {useEffect,useState,type FormEvent} from "react";
-type Row={_id:string;name?:string;employeeCode?:string;displayName?:string;status?:string;score?:number;reviewDecision?:string;templateSnapshot?:{name:string};skillId?:{name:string};proficiency?:number};
+type Row={_id:string;name?:string;code?:string;employeeCode?:string;displayName?:string;status?:string;score?:number;reviewDecision?:string;templateSnapshot?:{name:string};skillId?:{name:string};proficiency?:number};
 const API=(import.meta.env.VITE_API_BASE_URL as string|undefined)||"http://localhost:4000";
 async function call<T>(path:string,token:string,init:RequestInit={}):Promise<T>{const r=await fetch(API+path,{...init,credentials:"include",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token}});if(!r.ok){const b=await r.json().catch(()=>null);throw new Error(b?.error?.message||"Request failed");}return r.json() as Promise<T>;}
 export default function SkillAssessments({token,organizationId}:{token:string;organizationId:string}){
