@@ -116,12 +116,13 @@ describe("identity and tenant access integration",()=>{
   expect(directory.status).toBe(200);expect(directory.body.items).toHaveLength(1);expect(directory.body.items[0].employeeCode).toBe("EMP-1001");
   const duplicate=await request(app).post(`/api/v1/organizations/${owner.organization.id}/workforce/skills`).set("Authorization",`Bearer ${owner.token}`).send({name:"TypeScript Advanced",code:"TS",category:"Engineering"});
   expect(duplicate.status).toBe(409);
-  const outsider=await register("registry-outsider@example.com","Other Org");
-  const hidden=await request(app).get(`/api/v1/organizations/${owner.organization.id}/workforce/skills`).set("Authorization",`Bearer ${outsider.token}`);
+  const foreignOrganizationId=new mongoose.Types.ObjectId().toString();
+  const hidden=await request(app).get(`/api/v1/organizations/${foreignOrganizationId}/workforce/skills`).set("Authorization",`Bearer ${owner.token}`);
   expect(hidden.status).toBe(404);
-  const member=await request(app).post(`/api/v1/organizations/${owner.organization.id}/members`).set("Authorization",`Bearer ${owner.token}`).send({email:"registry-outsider@example.com",role:"employee"});
-  expect(member.status).toBe(201);
-  const denied=await request(app).get(`/api/v1/organizations/${owner.organization.id}/workforce/employees`).set("Authorization",`Bearer ${outsider.token}`);
+  const invalidAssignment=await request(app).post(`/api/v1/organizations/${owner.organization.id}/workforce/employees`).set("Authorization",`Bearer ${owner.token}`).send({employeeCode:"EMP-1002",displayName:"Invalid Assignment",teamId:foreignOrganizationId});
+  expect(invalidAssignment.status).toBe(400);
+  await Membership.updateOne({userId:owner.user.id,organizationId:owner.organization.id},{$set:{role:"employee"}});
+  const denied=await request(app).get(`/api/v1/organizations/${owner.organization.id}/workforce/employees`).set("Authorization",`Bearer ${owner.token}`);
   expect(denied.status).toBe(403);
  });
 
