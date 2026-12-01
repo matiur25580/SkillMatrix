@@ -62,6 +62,18 @@ List endpoints support `page`, `limit` (maximum 100), `q` search, and status fil
 
 The registry deliberately does not yet include employee login accounts, performance ratings, inferred skills, automated employment recommendations, or external HRIS synchronization.
 
+
+## Skill profiles and assessments (Milestone 4)
+
+- GET/POST /skill-profiles — tenant-scoped employee skill proficiency profiles (1–5), declared source and notes.
+- GET/POST /assessment-templates; POST /assessment-templates/:templateId/publish — version-snapshotted question templates.
+- GET/POST /assessments — list and assign published templates to active employees.
+- PATCH /assessments/:assessmentId/responses — draft-only responses and evidence metadata references.
+- POST /assessments/:assessmentId/submit — validate required answers and lock the submission.
+- POST /assessments/:assessmentId/review — reviewer decision and deterministic weighted rating score. Accepted reviews update mapped skill profiles.
+
+All endpoints inherit active tenant membership; mutations require workforce:manage. Evidence records contain metadata and opaque storage references only; this milestone does not upload or retrieve files. Scores are transparent decision-support signals, not automated employment decisions.
+
 ## Quality commands
 
 ```bash
