@@ -13,7 +13,7 @@ const pageQuery=z.object({page:z.coerce.number().int().min(1).default(1),limit:z
 const tenantId=(req:{params:{organizationId:string}})=>{if(!mongoose.isValidObjectId(req.params.organizationId))throw new AppError(404,"Organization not found");return new mongoose.Types.ObjectId(req.params.organizationId);};
 router.use(requireAuth);
 router.use(requireOrganizationPermission("workforce:read"));
-async function list<T>(model:{find(filter:unknown):any;countDocuments(filter:unknown):Promise<number>},req:any,res:any){
+async function list(model:any,req:any,res:any){
  const parsed=pageQuery.safeParse(req.query);if(!parsed.success)throw new AppError(400,"Invalid pagination or filter");
  const {page,limit,q,status}=parsed.data;const filter:any={organizationId:tenantId(req)};
  if(status)filter.status=status;if(q)filter.$or=[{name:{$regex:q,$options:"i"}},{displayName:{$regex:q,$options:"i"}},{code:{$regex:q,$options:"i"}},{employeeCode:{$regex:q,$options:"i"}},{category:{$regex:q,$options:"i"}}];
@@ -47,7 +47,7 @@ router.post("/employees",requireOrganizationPermission("workforce:manage"),async
  if(!parsed.success)throw new AppError(400,"Invalid employee details");const organizationId=tenantId(req);
  const [team,jobRole]=await Promise.all([parsed.data.teamId?Team.findOne({_id:parsed.data.teamId,organizationId,status:"active"}):null,parsed.data.jobRoleId?JobRole.findOne({_id:parsed.data.jobRoleId,organizationId,status:"active"}):null]);
  if(parsed.data.teamId&&!team)throw new AppError(400,"Team is not available in this organization");if(parsed.data.jobRoleId&&!jobRole)throw new AppError(400,"Job role is not available in this organization");
- const employee=await Employee.create({organizationId,...parsed.data,workEmail:parsed.data.workEmail?.toLowerCase()});res.status(201).json({employee});
+ const employee=await Employee.create({organizationId,employeeCode:parsed.data.employeeCode,displayName:parsed.data.displayName,workEmail:parsed.data.workEmail?.toLowerCase(),teamId:parsed.data.teamId?new mongoose.Types.ObjectId(parsed.data.teamId):undefined,jobRoleId:parsed.data.jobRoleId?new mongoose.Types.ObjectId(parsed.data.jobRoleId):undefined,hireDate:parsed.data.hireDate});res.status(201).json({employee});
 }));
 router.patch("/employees/:employeeId",requireOrganizationPermission("workforce:manage"),asyncHandler(async(req,res)=>{
  if(!mongoose.isValidObjectId(req.params.employeeId))throw new AppError(404,"Employee not found");
@@ -56,7 +56,7 @@ router.patch("/employees/:employeeId",requireOrganizationPermission("workforce:m
  const organizationId=tenantId(req),data=parsed.data;
  if(data.teamId){const exists=await Team.exists({_id:data.teamId,organizationId,status:"active"});if(!exists)throw new AppError(400,"Team is not available in this organization");}
  if(data.jobRoleId){const exists=await JobRole.exists({_id:data.jobRoleId,organizationId,status:"active"});if(!exists)throw new AppError(400,"Job role is not available in this organization");}
- const employee=await Employee.findOneAndUpdate({_id:req.params.employeeId,organizationId},{$set:{...data,workEmail:data.workEmail?.toLowerCase()}},{new:true,runValidators:true}).lean();
+ const updates:any={...data};const unset:any={};if(data.teamId===null){delete updates.teamId;unset.teamId=1;}else if(data.teamId)updates.teamId=new mongoose.Types.ObjectId(data.teamId);if(data.jobRoleId===null){delete updates.jobRoleId;unset.jobRoleId=1;}else if(data.jobRoleId)updates.jobRoleId=new mongoose.Types.ObjectId(data.jobRoleId);if(data.workEmail!==undefined)updates.workEmail=data.workEmail.toLowerCase();const update:any={$set:updates};if(Object.keys(unset).length)update.$unset=unset;const employee=await Employee.findOneAndUpdate({_id:req.params.employeeId,organizationId},update,{new:true,runValidators:true}).lean();
  if(!employee)throw new AppError(404,"Employee not found");res.json({employee});
 }));
 export default router;
