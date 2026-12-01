@@ -10,7 +10,7 @@ const router=Router({mergeParams:true});
 const code=z.string().trim().min(2).max(30).regex(/^[a-zA-Z0-9_-]+$/);
 const text=z.string().trim().min(2).max(100);
 const pageQuery=z.object({page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25),q:z.string().trim().max(100).optional(),status:z.string().optional()});
-const tenantId=(req:{params:{organizationId:string}})=>{if(!mongoose.isValidObjectId(req.params.organizationId))throw new AppError(404,"Organization not found");return new mongoose.Types.ObjectId(req.params.organizationId);};
+const tenantId=(req:any)=>{if(!mongoose.isValidObjectId(req.params.organizationId))throw new AppError(404,"Organization not found");return new mongoose.Types.ObjectId(req.params.organizationId);};
 router.use(requireAuth);
 router.use(requireOrganizationPermission("workforce:read"));
 async function list(model:any,req:any,res:any){
