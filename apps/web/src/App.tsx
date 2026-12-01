@@ -1,4 +1,5 @@
 import {useEffect,useState,type FormEvent} from "react";
+import WorkforceRegistry from "./WorkforceRegistry.js";
 
 type User={id:string;email:string;displayName:string};
 type Membership={id:string;name:string;slug:string;role:string};
@@ -99,6 +100,7 @@ export default function App(){
      {memberships.find(m=>m.id===activeOrg&&["owner","hr_admin"].includes(m.role))&&<form className="invite-form" onSubmit={invite}><h3>Add an existing user</h3><label>Email<input type="email" required value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} /></label><label>Role<select value={inviteRole} onChange={e=>setInviteRole(e.target.value)}><option value="employee">Employee</option><option value="assessor">Assessor</option><option value="department_manager">Department manager</option><option value="auditor">Auditor</option><option value="hr_admin">HR administrator</option></select></label><button className="primary" disabled={busy}>Add member</button></form>}
     </section>
    </div>
+   {memberships.find(m=>m.id===activeOrg&&["owner","hr_admin"].includes(m.role))&&token&&activeOrg&&<WorkforceRegistry token={token} organizationId={activeOrg}/>}
    {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="notice" role="status">{notice}</p>}
   </section>}
   <footer>SkillMatrix <span>Transparent insights. Human decisions.</span></footer>

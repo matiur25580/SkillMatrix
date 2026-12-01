@@ -6,6 +6,7 @@ import {errorHandler,notFoundHandler} from "./middleware/errors.js";
 import {trustedOrigin} from "./middleware/security.js";
 import authRoutes from "./routes/auth.js";
 import organizationRoutes from "./routes/organizations.js";
+import workforceRoutes from "./routes/workforce.js";
 export function createApp(){
  const app=express();
  app.disable("x-powered-by");
@@ -16,6 +17,7 @@ export function createApp(){
  app.get("/health",(_req,res)=>res.status(200).json({status:"ok",service:"skillmatrix-api"}));
  app.use("/api/v1/auth",authRoutes);
  app.use("/api/v1/organizations",organizationRoutes);
+ app.use("/api/v1/organizations/:organizationId/workforce",workforceRoutes);
  app.use(notFoundHandler);
  app.use(errorHandler);
  return app;
