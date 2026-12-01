@@ -6,6 +6,7 @@ import {User} from "../models/User.js";
 import {Organization} from "../models/Organization.js";
 import {Membership} from "../models/Membership.js";
 import {RefreshSession} from "../models/RefreshSession.js";
+import {Employee,JobRole,Skill,Team} from "../models/Workforce.js";
 
 const app=createApp();
 const origin="http://localhost:5173";
@@ -22,10 +23,10 @@ async function register(email:string,organizationName:string){
 describe("identity and tenant access integration",()=>{
  beforeAll(async()=>{
   await mongoose.connect(process.env.MONGODB_URI||"mongodb://127.0.0.1:27017/skillmatrix_test");
-  await Promise.all([User.init(),Organization.init(),Membership.init(),RefreshSession.init()]);
+  await Promise.all([User.init(),Organization.init(),Membership.init(),RefreshSession.init(),Employee.init(),JobRole.init(),Skill.init(),Team.init()]);
  });
  beforeEach(async()=>{
-  await Promise.all([RefreshSession.deleteMany({}),Membership.deleteMany({}),Organization.deleteMany({}),User.deleteMany({})]);
+  await Promise.all([Employee.deleteMany({}),JobRole.deleteMany({}),Skill.deleteMany({}),Team.deleteMany({}),RefreshSession.deleteMany({}),Membership.deleteMany({}),Organization.deleteMany({}),User.deleteMany({})]);
  });
  afterAll(async()=>{await mongoose.disconnect();});
 
@@ -100,4 +101,28 @@ describe("identity and tenant access integration",()=>{
   const denied=await request(app).get(`/api/v1/organizations/${owner.organization.id}`).set("Authorization",`Bearer ${employee.token}`);
   expect(denied.status).toBe(404);
  });
+
+ it("manages tenant-scoped teams, job roles, skills and employee records",async()=>{
+  const owner=await register("registry-owner@example.com","Registry Org");
+  const team=await request(app).post(`/api/v1/organizations/${owner.organization.id}/workforce/teams`).set("Authorization",`Bearer ${owner.token}`).send({name:"Platform Engineering",code:"PLATFORM"});
+  expect(team.status).toBe(201);
+  const role=await request(app).post(`/api/v1/organizations/${owner.organization.id}/workforce/job-roles`).set("Authorization",`Bearer ${owner.token}`).send({name:"Senior Engineer",code:"SENIOR-ENG"});
+  expect(role.status).toBe(201);
+  const skill=await request(app).post(`/api/v1/organizations/${owner.organization.id}/workforce/skills`).set("Authorization",`Bearer ${owner.token}`).send({name:"TypeScript",code:"TS",category:"Engineering"});
+  expect(skill.status).toBe(201);
+  const employee=await request(app).post(`/api/v1/organizations/${owner.organization.id}/workforce/employees`).set("Authorization",`Bearer ${owner.token}`).send({employeeCode:"EMP-1001",displayName:"Taylor Morgan",workEmail:"taylor@example.com",teamId:team.body.team._id,jobRoleId:role.body.jobRole._id});
+  expect(employee.status).toBe(201);
+  const directory=await request(app).get(`/api/v1/organizations/${owner.organization.id}/workforce/employees?page=1&limit=10`).set("Authorization",`Bearer ${owner.token}`);
+  expect(directory.status).toBe(200);expect(directory.body.items).toHaveLength(1);expect(directory.body.items[0].employeeCode).toBe("EMP-1001");
+  const duplicate=await request(app).post(`/api/v1/organizations/${owner.organization.id}/workforce/skills`).set("Authorization",`Bearer ${owner.token}`).send({name:"TypeScript Advanced",code:"TS",category:"Engineering"});
+  expect(duplicate.status).toBe(409);
+  const outsider=await register("registry-outsider@example.com","Other Org");
+  const hidden=await request(app).get(`/api/v1/organizations/${owner.organization.id}/workforce/skills`).set("Authorization",`Bearer ${outsider.token}`);
+  expect(hidden.status).toBe(404);
+  const member=await request(app).post(`/api/v1/organizations/${owner.organization.id}/members`).set("Authorization",`Bearer ${owner.token}`).send({email:"registry-outsider@example.com",role:"employee"});
+  expect(member.status).toBe(201);
+  const denied=await request(app).get(`/api/v1/organizations/${owner.organization.id}/workforce/employees`).set("Authorization",`Bearer ${outsider.token}`);
+  expect(denied.status).toBe(403);
+ });
+
 });
