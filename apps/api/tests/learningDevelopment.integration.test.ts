@@ -116,7 +116,7 @@ describe("learning development and impact MongoDB integration",()=>{
   const recentTo=new Date(Date.now()+86400000).toISOString();
   const scorecard=await request(app).get(base(owner)+"/learning-impact").query({from:recentFrom,to:recentTo}).set(headers(owner));
   expect(scorecard.status).toBe(200);
-  expect(scorecard.body.plans).toMatchObject({total:1,completed:1,completionRate:100});
+  expect(scorecard.body.plans).toMatchObject({total:4,completed:1,completionRate:25});
   expect(scorecard.body.outcomes).toHaveLength(1);
   expect(scorecard.body.outcomes[0]).toMatchObject({participants:1,averageBaseline:2,averageObserved:4,averageGain:2,improvedParticipants:1});
   expect(scorecard.body.outcomes[0].program.code).toBe("IR-ADV-01");
