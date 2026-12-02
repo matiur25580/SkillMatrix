@@ -45,11 +45,16 @@ describe("learning development and impact MongoDB integration",()=>{
   expect(published.status).toBe(200);
   expect(published.body.program.status).toBe("published");
 
-  const assigned=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:created.body.program._id,skillId:skill.id,targetProficiency:4,notes:"Quarterly development objective"});
+  const assigned=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:created.body.program._id,skillId:skill.id,targetProficiency:4,dueAt:new Date(Date.now()+14*86400000).toISOString(),notes:"Quarterly development objective"});
   expect(assigned.status).toBe(201);
   const planId=assigned.body.plan._id;
   expect(assigned.body.plan.baselineProficiency).toBe(2);
   expect(assigned.body.plan.status).toBe("assigned");
+  expect(new Date(assigned.body.plan.dueAt).getTime()).toBeGreaterThan(Date.now());
+  const missingDueDate=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:created.body.program._id,skillId:skill.id,targetProficiency:5});
+  expect(missingDueDate.status).toBe(400);
+  const pastDueDate=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:created.body.program._id,skillId:skill.id,targetProficiency:5,dueAt:new Date(Date.now()-86400000).toISOString()});
+  expect(pastDueDate.status).toBe(400);
 
   const approval=await request(app).patch(base(owner)+"/development-plans/"+planId+"/status").set(headers(owner)).send({status:"approved",note:"Manager approved"});
   expect(approval.status).toBe(200);
@@ -77,6 +82,20 @@ describe("learning development and impact MongoDB integration",()=>{
   expect(events.body.items.map((event:{toStatus:string})=>event.toStatus)).toEqual(["assigned","approved","in_progress","completed"]);
   expect(events.body.items.every((event:{actorId:string})=>event.actorId===owner.userId)).toBe(true);
 
+  await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()-86400000),assignedBy:owner.userId,status:"in_progress"});
+  await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()+7*86400000),assignedBy:owner.userId,status:"assigned"});
+  await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,assignedBy:owner.userId,status:"approved"});
+  const overdue=await request(app).get(base(owner)+"/development-plans?overdue=true").set(headers(owner));
+  expect(overdue.status).toBe(200);
+  expect(overdue.body.pagination.total).toBe(1);
+  expect(overdue.body.items[0].status).toBe("in_progress");
+  const notOverdue=await request(app).get(base(owner)+"/development-plans?overdue=false").set(headers(owner));
+  expect(notOverdue.status).toBe(200);
+  expect(notOverdue.body.pagination.total).toBe(2);
+  const health=await request(app).get(base(owner)+"/development-plan-health").set(headers(owner));
+  expect(health.status).toBe(200);
+  expect(health.body).toMatchObject({open:3,overdue:1,dueSoon:1,onTrack:0,legacyUnscheduled:1,completed:1,cancelled:0});
+
   const impact=await request(app).get(base(owner)+"/learning-impact?from=2020-01-01T00:00:00.000Z&to=2035-01-01T00:00:00.000Z").set(headers(owner));
   expect(impact.status).toBe(400);
   const validImpact=await request(app).get(base(owner)+"/learning-impact?from=2020-01-01T00:00:00.000Z&to=2030-01-01T00:00:00.000Z").set(headers(owner));
@@ -103,16 +122,16 @@ describe("learning development and impact MongoDB integration",()=>{
   const otherSkill=await Skill.create({organizationId:owner.organizationId,name:"Data analysis",code:"DATA",category:"Analytics",status:"active"});
   const employee=await Employee.create({organizationId:owner.organizationId,employeeCode:"EMP-LEARN-2",displayName:"Jordan Lee",status:"active"});
   const draft=await LearningProgram.create({organizationId:owner.organizationId,code:"DRAFT-01",title:"Draft program",provider:"Internal",deliveryMode:"internal",estimatedHours:4,skillIds:[skill._id],status:"draft",createdBy:owner.userId});
-  const unpublished=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:draft.id,skillId:skill.id,targetProficiency:3});
+  const unpublished=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:draft.id,skillId:skill.id,targetProficiency:3,dueAt:new Date(Date.now()+14*86400000).toISOString()});
   expect(unpublished.status).toBe(404);
   const program=await LearningProgram.create({organizationId:owner.organizationId,code:"PUBLISHED-01",title:"Published program",provider:"Internal",deliveryMode:"virtual",estimatedHours:4,skillIds:[skill._id],status:"published",createdBy:owner.userId});
   const uncovered=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:program.id,skillId:otherSkill.id,targetProficiency:3});
   expect(uncovered.status).toBe(404);
   await SkillProfile.create({organizationId:owner.organizationId,employeeId:employee._id,skillId:skill._id,proficiency:4,source:"manager",assessedAt:new Date(),updatedBy:owner.userId});
-  const lowerTarget=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:program.id,skillId:skill.id,targetProficiency:4});
+  const lowerTarget=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:program.id,skillId:skill.id,targetProficiency:4,dueAt:new Date(Date.now()+14*86400000).toISOString()});
   expect(lowerTarget.status).toBe(400);
   await Employee.updateOne({_id:employee._id},{$set:{status:"inactive"}});
-  const inactive=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:program.id,skillId:skill.id,targetProficiency:5});
+  const inactive=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:program.id,skillId:skill.id,targetProficiency:5,dueAt:new Date(Date.now()+14*86400000).toISOString()});
   expect(inactive.status).toBe(404);
  });
 });
