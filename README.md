@@ -108,3 +108,43 @@ A development plan snapshots the employee's recorded proficiency when assigned. 
 ## Product boundaries
 
 Skill scores are transparent decision-support signals, not automated employment decisions. No hidden employee ranking, inferred sensitive traits, or unsupported certification verification is included.
+
+
+---
+
+## Product brief and intended users
+SkillMatrix supports HR operations, people analytics, department managers, learning & development leaders and employees maintaining transparent skills and development records. Its central value is an explainable competency lifecycle: taxonomy → profile → assessment → review → development plan → aggregated learning impact.
+
+## Enterprise capability map
+- Workforce directory, teams, job roles and tenant-unique identifiers.
+- Skill taxonomy, declared proficiency profiles and versioned assessment templates.
+- Assigned assessments, evidence-reference metadata, independent review and recorded rationale.
+- Published learning programs, manager-assessed development plans and lifecycle history.
+- Aggregated learning-impact reporting with explicit denominator and privacy boundaries.
+
+## Architecture and engineering
+React/TypeScript/Vite, Express/TypeScript, MongoDB/Mongoose and Zod validation in a workspace monorepo. Keep authorization in server-side middleware/services, validate every mutation, use bounded pagination and retain actor-attributed lifecycle events. Run `npm run typecheck`, `npm test` and `npm run build`; verify CI independently.
+
+## Responsible workforce data use
+Skill scores are declared or reviewed signals, not objective measures of employee worth. Do not infer sensitive traits, create hidden rankings or automate hiring, promotion, compensation or termination decisions. Apply least-privilege access, retention controls, transparent correction processes and human review. Evidence references are metadata only unless a separately secured storage integration is implemented.
+
+## Illustrative dashboard gallery
+The following 12 vertically arranged dashboard concepts use fictional sample values. They are **illustrative mockups**, not screenshots of a running production system or proof that each depicted interaction is implemented.
+
+![SkillMatrix twelve illustrative dashboard screens](docs/assets/dashboard-gallery.svg)
+
+1. **Workforce capability overview** — Organization capability coverage and learning activity.
+2. **Employee directory** — Teams, roles and employee lifecycle records.
+3. **Skill taxonomy** — Consistent skill categories, definitions and proficiency levels.
+4. **Skill profile workspace** — Declared employee skills with source and assessment history.
+5. **Assessment template studio** — Versioned competency templates and required questions.
+6. **Assessment review queue** — Reviewer workload, submitted assessments and decisions.
+7. **Capability gap analysis** — Role/skill demand compared with declared proficiency.
+8. **Learning program catalog** — Published programs and covered competencies.
+9. **Development plan tracking** — Manager-assigned plans, progress and assessed outcomes.
+10. **Certification and evidence register** — Expiry visibility and evidence-reference metadata.
+11. **Learning impact intelligence** — Aggregated program completion and proficiency movement.
+12. **Access and audit governance** — Role permissions, tenant boundaries and audit history.
+
+## Roadmap and production readiness
+Existing milestone sections remain the source of truth for delivered workflows. Further candidates include HRIS/SCIM integrations, configurable retention and employee data export, accessibility validation, observability, independent privacy/security review and stronger reporting governance. These are not claimed as implemented. Complete legal/privacy review before processing real employee data.
