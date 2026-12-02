@@ -82,7 +82,7 @@ describe("learning development and impact MongoDB integration",()=>{
   expect(events.body.items.map((event:{toStatus:string})=>event.toStatus)).toEqual(["assigned","approved","in_progress","completed"]);
   expect(events.body.items.every((event:{actorId:string})=>event.actorId===owner.userId)).toBe(true);
 
-  await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()-86400000),assignedBy:owner.userId,status:"in_progress"});
+  const overduePlan=await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()-86400000),assignedBy:owner.userId,status:"in_progress"});
   await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()+7*86400000),assignedBy:owner.userId,status:"assigned"});
   await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,assignedBy:owner.userId,status:"approved"});
   const overdue=await request(app).get(base(owner)+"/development-plans?overdue=true").set(headers(owner));
@@ -95,6 +95,15 @@ describe("learning development and impact MongoDB integration",()=>{
   const health=await request(app).get(base(owner)+"/development-plan-health").set(headers(owner));
   expect(health.status).toBe(200);
   expect(health.body).toMatchObject({open:3,overdue:1,dueSoon:1,onTrack:0,legacyUnscheduled:1,completed:1,cancelled:0});
+  const rescheduled=await request(app).patch(base(owner)+"/development-plans/"+overduePlan.id+"/due-date").set(headers(owner)).send({dueAt:new Date(Date.now()+21*86400000).toISOString(),note:"Manager approved a revised learning delivery date"});
+  expect(rescheduled.status).toBe(200);
+  const deadlineEvents=await request(app).get(base(owner)+"/development-plans/"+overduePlan.id+"/events").set(headers(owner));
+  expect(deadlineEvents.body.items).toHaveLength(1);
+  expect(deadlineEvents.body.items[0]).toMatchObject({eventType:"deadline_changed",note:"Manager approved a revised learning delivery date",actorId:owner.userId});
+  const refreshedHealth=await request(app).get(base(owner)+"/development-plan-health").set(headers(owner));
+  expect(refreshedHealth.body).toMatchObject({open:3,overdue:0,dueSoon:2,legacyUnscheduled:1,completed:1});
+  const closedPlanReschedule=await request(app).patch(base(owner)+"/development-plans/"+planId+"/due-date").set(headers(owner)).send({dueAt:new Date(Date.now()+21*86400000).toISOString(),note:"Attempt to change a closed plan deadline"});
+  expect(closedPlanReschedule.status).toBe(409);
 
   const impact=await request(app).get(base(owner)+"/learning-impact?from=2020-01-01T00:00:00.000Z&to=2035-01-01T00:00:00.000Z").set(headers(owner));
   expect(impact.status).toBe(400);
