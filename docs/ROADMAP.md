@@ -27,7 +27,7 @@
 - [x] Report average baseline, observed proficiency and improvement
 - [x] Bound and validate reporting windows to 366 days
 - [x] Expose the workspace and scorecard in the React application
-- [ ] Database-backed tenant-isolation and aggregate integration tests
+- [x] Database-backed tenant-isolation and aggregate integration tests for learning plans, outcomes and impact scorecards
 
 ## Boundaries
 No automated training recommendations, inferred skills, employee rankings, promotion/compensation/hiring/succession decisions, or external LMS/HRIS integration.
