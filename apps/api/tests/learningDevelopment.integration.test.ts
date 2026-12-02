@@ -82,9 +82,12 @@ describe("learning development and impact MongoDB integration",()=>{
   expect(events.body.items.map((event:{toStatus:string})=>event.toStatus)).toEqual(["assigned","approved","in_progress","completed"]);
   expect(events.body.items.every((event:{actorId:string})=>event.actorId===owner.userId)).toBe(true);
 
-  const overduePlan=await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()-86400000),assignedBy:owner.userId,status:"in_progress"});
-  await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()+7*86400000),assignedBy:owner.userId,status:"assigned"});
-  await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:employee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,assignedBy:owner.userId,status:"approved"});
+  const overdueEmployee=await Employee.create({organizationId:owner.organizationId,employeeCode:"EMP-LEARN-3",displayName:"Casey Patel",status:"active"});
+  const dueSoonEmployee=await Employee.create({organizationId:owner.organizationId,employeeCode:"EMP-LEARN-4",displayName:"Morgan Chen",status:"active"});
+  const legacyEmployee=await Employee.create({organizationId:owner.organizationId,employeeCode:"EMP-LEARN-5",displayName:"Alex Rivera",status:"active"});
+  const overduePlan=await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:overdueEmployee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()-86400000),assignedBy:owner.userId,status:"in_progress"});
+  await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:dueSoonEmployee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,dueAt:new Date(Date.now()+7*86400000),assignedBy:owner.userId,status:"assigned"});
+  await DevelopmentPlan.create({organizationId:owner.organizationId,employeeId:legacyEmployee._id,programId:created.body.program._id,skillId:skill._id,baselineProficiency:2,targetProficiency:4,assignedBy:owner.userId,status:"approved"});
   const overdue=await request(app).get(base(owner)+"/development-plans?overdue=true").set(headers(owner));
   expect(overdue.status).toBe(200);
   expect(overdue.body.pagination.total).toBe(1);
@@ -134,7 +137,7 @@ describe("learning development and impact MongoDB integration",()=>{
   const unpublished=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:draft.id,skillId:skill.id,targetProficiency:3,dueAt:new Date(Date.now()+14*86400000).toISOString()});
   expect(unpublished.status).toBe(404);
   const program=await LearningProgram.create({organizationId:owner.organizationId,code:"PUBLISHED-01",title:"Published program",provider:"Internal",deliveryMode:"virtual",estimatedHours:4,skillIds:[skill._id],status:"published",createdBy:owner.userId});
-  const uncovered=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:program.id,skillId:otherSkill.id,targetProficiency:3});
+  const uncovered=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:program.id,skillId:otherSkill.id,targetProficiency:3,dueAt:new Date(Date.now()+14*86400000).toISOString()});
   expect(uncovered.status).toBe(404);
   await SkillProfile.create({organizationId:owner.organizationId,employeeId:employee._id,skillId:skill._id,proficiency:4,source:"manager",assessedAt:new Date(),updatedBy:owner.userId});
   const lowerTarget=await request(app).post(base(owner)+"/development-plans").set(headers(owner)).send({employeeId:employee.id,programId:program.id,skillId:skill.id,targetProficiency:4,dueAt:new Date(Date.now()+14*86400000).toISOString()});
