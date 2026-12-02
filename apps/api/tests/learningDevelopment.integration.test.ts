@@ -23,7 +23,8 @@ const base=(actor:Actor)=>"/api/v1/organizations/"+actor.organizationId+"/workfo
 
 describe("learning development and impact MongoDB integration",()=>{
  beforeAll(async()=>{
-  await mongoose.connect(process.env.MONGODB_URI||"mongodb://127.0.0.1:27017/skillmatrix_test");
+  const mongoUri=(process.env.MONGODB_URI||"mongodb://127.0.0.1:27017/skillmatrix_test").replace(/\\/[^/?]+(?=\\?|$)/,"/skillmatrix_learning_integration_test");
+  await mongoose.connect(mongoUri);
   await Promise.all([User.init(),Organization.init(),Membership.init(),Employee.init(),Skill.init(),SkillProfile.init(),LearningProgram.init(),DevelopmentPlan.init(),LearningPlanEvent.init(),LearningOutcome.init()]);
  });
  beforeEach(async()=>{
