@@ -160,8 +160,14 @@ describe("identity and tenant access integration",()=>{
  });
 
  it("persists tenant-isolated learning plans, completion outcomes and learning-impact aggregates",async()=>{
-  const owner=await register("learning-owner@example.com","Learning Owner");
-  const outsider=await register("learning-outsider@example.com","Learning Outsider");
+  const ownerUser=await User.create({email:"learning-owner@example.com",displayName:"Learning Owner",passwordHash:await hashPassword("test-password-long-123")});
+  const ownerOrganization=await Organization.create({name:"Learning Owner Org",slug:"learning-owner-org"});
+  await Membership.create({userId:ownerUser._id,organizationId:ownerOrganization._id,role:"owner",status:"active"});
+  const outsiderUser=await User.create({email:"learning-outsider@example.com",displayName:"Learning Outsider",passwordHash:await hashPassword("test-password-long-123")});
+  const outsiderOrganization=await Organization.create({name:"Learning Outsider Org",slug:"learning-outsider-org"});
+  await Membership.create({userId:outsiderUser._id,organizationId:outsiderOrganization._id,role:"owner",status:"active"});
+  const owner={token:signAccessToken(ownerUser.id,ownerUser.email),organization:{id:ownerOrganization.id}};
+  const outsider={token:signAccessToken(outsiderUser.id,outsiderUser.email)};
   const base=`/api/v1/organizations/${owner.organization.id}/workforce`;
   const headers={Authorization:`Bearer ${owner.token}`};
   const skill=await request(app).post(base+"/skills").set(headers).send({name:"Cloud Security",code:"CLOUD-SEC",category:"Engineering"});
