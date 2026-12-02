@@ -8,6 +8,7 @@ import {Membership} from "../models/Membership.js";
 import {RefreshSession} from "../models/RefreshSession.js";
 import {Employee,JobRole,Skill,Team} from "../models/Workforce.js";
 import {AssessmentTemplate,SkillAssessment,SkillProfile} from "../models/SkillIntelligence.js";
+import {DevelopmentPlan,LearningOutcome,LearningPlanEvent,LearningProgram} from "../models/LearningDevelopment.js";
 import {hashPassword,signAccessToken} from "../services/auth.js";
 
 const app=createApp();
@@ -25,10 +26,10 @@ async function register(email:string,organizationName:string){
 describe("identity and tenant access integration",()=>{
  beforeAll(async()=>{
   await mongoose.connect(process.env.MONGODB_URI||"mongodb://127.0.0.1:27017/skillmatrix_test");
-  await Promise.all([User.init(),Organization.init(),Membership.init(),RefreshSession.init(),Employee.init(),JobRole.init(),Skill.init(),Team.init(),AssessmentTemplate.init(),SkillAssessment.init(),SkillProfile.init()]);
+  await Promise.all([User.init(),Organization.init(),Membership.init(),RefreshSession.init(),Employee.init(),JobRole.init(),Skill.init(),Team.init(),AssessmentTemplate.init(),SkillAssessment.init(),SkillProfile.init(),LearningProgram.init(),DevelopmentPlan.init(),LearningPlanEvent.init(),LearningOutcome.init()]);
  });
  beforeEach(async()=>{
-  await Promise.all([SkillProfile.deleteMany({}),SkillAssessment.deleteMany({}),AssessmentTemplate.deleteMany({}),Employee.deleteMany({}),JobRole.deleteMany({}),Skill.deleteMany({}),Team.deleteMany({}),RefreshSession.deleteMany({}),Membership.deleteMany({}),Organization.deleteMany({}),User.deleteMany({})]);
+  await Promise.all([LearningOutcome.deleteMany({}),LearningPlanEvent.deleteMany({}),DevelopmentPlan.deleteMany({}),LearningProgram.deleteMany({}),SkillProfile.deleteMany({}),SkillAssessment.deleteMany({}),AssessmentTemplate.deleteMany({}),Employee.deleteMany({}),JobRole.deleteMany({}),Skill.deleteMany({}),Team.deleteMany({}),RefreshSession.deleteMany({}),Membership.deleteMany({}),Organization.deleteMany({}),User.deleteMany({})]);
  });
  afterAll(async()=>{await mongoose.disconnect();});
 
@@ -156,6 +157,44 @@ describe("identity and tenant access integration",()=>{
   expect(reviewed.status).toBe(200);expect(reviewed.body.assessment.score).toBe(4);
   const profiles=await request(app).get(base+`/skill-profiles?employeeId=${employee.body.employee._id}`).set(headers);
   expect(profiles.status).toBe(200);expect(profiles.body.items).toHaveLength(1);expect(profiles.body.items[0].proficiency).toBe(4);expect(profiles.body.items[0].source).toBe("assessment");
+ });
+
+ it("persists tenant-isolated learning plans, completion outcomes and learning-impact aggregates",async()=>{
+  const owner=await register("learning-owner@example.com","Learning Owner");
+  const outsider=await register("learning-outsider@example.com","Learning Outsider");
+  const base=`/api/v1/organizations/${owner.organization.id}/workforce`;
+  const headers={Authorization:`Bearer ${owner.token}`};
+  const skill=await request(app).post(base+"/skills").set(headers).send({name:"Cloud Security",code:"CLOUD-SEC",category:"Engineering"});
+  expect(skill.status).toBe(201);
+  const employee=await request(app).post(base+"/employees").set(headers).send({employeeCode:"EMP-LEARN-01",displayName:"Jordan Lee"});
+  expect(employee.status).toBe(201);
+  const program=await request(app).post(base+"/learning-programs").set(headers).send({code:"CLOUD-ACADEMY",title:"Cloud Security Academy",provider:"Internal Learning",deliveryMode:"cohort",estimatedHours:24,skillIds:[skill.body.skill._id]});
+  expect(program.status).toBe(201);
+  const published=await request(app).post(base+`/learning-programs/${program.body.program._id}/publish`).set(headers);
+  expect(published.status).toBe(200);
+  const plan=await request(app).post(base+"/development-plans").set(headers).send({employeeId:employee.body.employee._id,programId:program.body.program._id,skillId:skill.body.skill._id,targetProficiency:4});
+  expect(plan.status).toBe(201);
+  expect(plan.body.plan.baselineProficiency).toBe(0);
+  const planId=plan.body.plan._id;
+  expect((await request(app).patch(base+`/development-plans/${planId}/status`).set(headers).send({status:"approved"})).status).toBe(200);
+  expect((await request(app).patch(base+`/development-plans/${planId}/status`).set(headers).send({status:"in_progress"})).status).toBe(200);
+  const completed=await request(app).patch(base+`/development-plans/${planId}/status`).set(headers).send({status:"completed",observedProficiency:4,note:"Manager verified the applied skill outcome."});
+  expect(completed.status).toBe(200);
+  const outcome=await LearningOutcome.findOne({organizationId:owner.organization.id,planId}).lean();
+  expect(outcome?.proficiencyGain).toBe(4);
+  expect(await LearningPlanEvent.countDocuments({organizationId:owner.organization.id,planId})).toBe(4);
+  const profile=await SkillProfile.findOne({organizationId:owner.organization.id,employeeId:employee.body.employee._id,skillId:skill.body.skill._id}).lean();
+  expect(profile?.proficiency).toBe(4);
+  expect(profile?.source).toBe("manager");
+  const impact=await request(app).get(base+"/learning-impact").set(headers);
+  expect(impact.status).toBe(200);
+  expect(impact.body.plans.completed).toBe(1);
+  expect(impact.body.outcomes).toHaveLength(1);
+  expect(impact.body.outcomes[0].averageGain).toBe(4);
+  const foreign=await request(app).get(base+"/learning-impact").set({Authorization:`Bearer ${outsider.token}`});
+  expect(foreign.status).toBe(404);
+  const crossTenantPlan=await request(app).get(base+"/development-plans").set({Authorization:`Bearer ${outsider.token}`});
+  expect(crossTenantPlan.status).toBe(404);
  });
 
 });
