@@ -92,6 +92,18 @@ CI also runs MongoDB-backed authentication/tenant integration tests and an npm d
 4. Skill profiles, assessment templates, evidence, and review workflows
 5. Gap analysis, learning plans, certifications, and mobility workflows
 6. Analytics, audit, security review, and operational hardening
+7. Learning programs, employee development plans, approval lifecycle, and manager-assessed outcomes
+8. Aggregated learning impact, proficiency improvement, and program/skill scorecards
+
+## Learning development & impact (Milestones 7–8)
+
+- GET/POST /learning-programs — list and create tenant-scoped learning programs; POST /learning-programs/:programId/publish publishes a draft.
+- GET/POST /development-plans — list and assign explicit employee development plans against a published program and a covered skill.
+- PATCH /development-plans/:planId/status — approve, start, complete with a manager-assessed proficiency, or cancel a plan.
+- GET /development-plans/:planId/events — read the actor-attributed lifecycle history.
+- GET /learning-impact — organization-level plan completion and program/skill proficiency-improvement aggregates over a bounded reporting period.
+
+A development plan snapshots the employee's recorded proficiency when assigned. Completing a plan requires an explicit manager assessment; the resulting outcome is recorded and the current skill profile is updated with manager attribution. Reporting is aggregated and is not an employee ranking or an automated hiring, promotion, compensation, or succession decision.
 
 ## Product boundaries
 
