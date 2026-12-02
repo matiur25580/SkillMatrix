@@ -180,10 +180,10 @@ describe("identity and tenant access integration",()=>{
   expect((await request(app).patch(base+`/development-plans/${planId}/status`).set(headers).send({status:"in_progress"})).status).toBe(200);
   const completed=await request(app).patch(base+`/development-plans/${planId}/status`).set(headers).send({status:"completed",observedProficiency:4,note:"Manager verified the applied skill outcome."});
   expect(completed.status).toBe(200);
-  const outcome=await LearningOutcome.findOne({organizationId:owner.organization.id,planId}).lean();
+  const outcome=await LearningOutcome.findOne({organizationId:owner.organization.id,planId}).lean() as {proficiencyGain:number}|null;
   expect(outcome?.proficiencyGain).toBe(4);
   expect(await LearningPlanEvent.countDocuments({organizationId:owner.organization.id,planId})).toBe(4);
-  const profile=await SkillProfile.findOne({organizationId:owner.organization.id,employeeId:employee.body.employee._id,skillId:skill.body.skill._id}).lean();
+  const profile=await SkillProfile.findOne({organizationId:owner.organization.id,employeeId:employee.body.employee._id,skillId:skill.body.skill._id}).lean() as {proficiency:number;source:string}|null;
   expect(profile?.proficiency).toBe(4);
   expect(profile?.source).toBe("manager");
   const impact=await request(app).get(base+"/learning-impact").set(headers);
