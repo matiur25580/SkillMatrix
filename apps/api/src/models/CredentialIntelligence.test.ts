@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {Credential,CredentialEvent,RoleSkillRequirement} from "../src/models/CredentialIntelligence.js";
+import {Credential,CredentialEvent,RoleSkillRequirement} from "./CredentialIntelligence.js";
 const org="507f1f77bcf86cd799439011",employee="507f1f77bcf86cd799439012",skill="507f1f77bcf86cd799439013",user="507f1f77bcf86cd799439014",role="507f1f77bcf86cd799439015",credential="507f1f77bcf86cd799439016";
 describe("credential and capability intelligence schemas",()=>{
  it("validates credential evidence digest, date and status fields",()=>{
@@ -21,7 +21,7 @@ describe("credential and capability intelligence schemas",()=>{
   expect(bad.validateSync()).toBeDefined();
  });
  it("defines tenant-unique credential references and role-skill mappings",()=>{
-  expect(Credential.schema.indexes().map(([keys])=>keys)).toContainEqual({organizationId:1,credentialReference:1});
+  expect(Credential.schema.indexes().map((entry:any)=>entry[0])).toContainEqual({organizationId:1,credentialReference:1});
   expect(CredentialEvent.schema.indexes().map(([keys])=>keys)).toContainEqual({organizationId:1,credentialId:1,occurredAt:1});
   expect(RoleSkillRequirement.schema.indexes().map(([keys])=>keys)).toContainEqual({organizationId:1,jobRoleId:1,skillId:1});
  });
