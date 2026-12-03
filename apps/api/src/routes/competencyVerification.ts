@@ -62,9 +62,10 @@ router.patch("/competency-assessments/:attemptId/responses",asyncHandler(async(r
  const attempt=await CompetencyAssessmentAttempt.findOne(filter);if(!attempt)throw new AppError(409,"Draft assessment changed or is not assigned to this assessor");
  const criteria=attempt.templateSnapshot.criteria as any[],allowed=new Set(criteria.map(c=>c.key)),seen=new Set<string>();
  for(const answer of p.data.responses){if(!allowed.has(answer.criterionKey)||seen.has(answer.criterionKey))throw new AppError(400,"Unknown or duplicate criterion response");seen.add(answer.criterionKey);}
- attempt.responses=p.data.responses as any;attempt.versionCounter+=1;await attempt.save();
- await recordEvent(organizationId,attempt._id,"responses_updated",req.actor!.id,{version:attempt.versionCounter,responseCount:p.data.responses.length});
- res.json({attempt});
+ const updated=await CompetencyAssessmentAttempt.findOneAndUpdate(filter,{$set:{responses:p.data.responses},$inc:{versionCounter:1}},{new:true,runValidators:true});
+ if(!updated)throw new AppError(409,"Assessment changed while saving responses");
+ await recordEvent(organizationId,updated._id,"responses_updated",req.actor!.id,{version:updated.versionCounter,responseCount:p.data.responses.length});
+ res.json({attempt:updated});
 }));
 router.post("/competency-assessments/:attemptId/submit",asyncHandler(async(req,res)=>{
  if(!validId(String(req.params.attemptId)))throw new AppError(404,"Assessment not found");
@@ -75,9 +76,10 @@ router.post("/competency-assessments/:attemptId/submit",asyncHandler(async(req,r
  const score=scoreCompetency(attempt.templateSnapshot.criteria as any[],attempt.responses as any[]);
  if(score.requiredMissing.length)throw new AppError(400,"All required competency criteria must be assessed");
  if(score.score===null)throw new AppError(400,"At least one criterion rating is required");
- attempt.score=score.score;attempt.status="submitted";attempt.versionCounter+=1;await attempt.save();
- await recordEvent(organizationId,attempt._id,"submitted",req.actor!.id,{score:score.score,version:attempt.versionCounter});
- res.json({attempt,score});
+ const updated=await CompetencyAssessmentAttempt.findOneAndUpdate(filter,{$set:{score:score.score,status:"submitted",submittedAt:new Date()},$inc:{versionCounter:1}},{new:true,runValidators:true});
+ if(!updated)throw new AppError(409,"Assessment changed while submitting");
+ await recordEvent(organizationId,updated._id,"submitted",req.actor!.id,{score:score.score,version:updated.versionCounter});
+ res.json({attempt:updated,score});
 }));
 router.post("/competency-assessments/:attemptId/review",requireOrganizationPermission("workforce:manage"),asyncHandler(async(req,res)=>{
  if(!validId(String(req.params.attemptId)))throw new AppError(404,"Assessment not found");
@@ -88,11 +90,12 @@ router.post("/competency-assessments/:attemptId/review",requireOrganizationPermi
  if(attempt.assessorId.toString()===req.actor!.id||attempt.createdBy.toString()===req.actor!.id)throw new AppError(403,"Assessment reviewer must be independent of assessor and assigner");
  if(p.data.decision==="passed"&&attempt.score!<(attempt.templateSnapshot as any).passThreshold)throw new AppError(400,"The score is below the published pass threshold");
  if(p.data.decision==="failed"&&attempt.score!>=(attempt.templateSnapshot as any).passThreshold)throw new AppError(400,"A score meeting the pass threshold cannot be marked failed");
- attempt.status="reviewed";attempt.decision=p.data.decision;attempt.rationale=p.data.rationale;attempt.reviewedBy=req.actor!.id as any;attempt.reviewedAt=new Date();attempt.versionCounter+=1;
- const validUntil=p.data.decision==="passed"?new Date(Date.now()+(attempt.templateSnapshot as any).validityDays*86400000):undefined;attempt.validUntil=validUntil;await attempt.save();
- await CompetencyQualification.create({organizationId,employeeId:attempt.employeeId,skillId:attempt.skillId,jobRoleId:attempt.jobRoleId,attemptId:attempt._id,status:p.data.decision==="passed"?"qualified":p.data.decision==="failed"?"not_qualified":"further_evidence",score:attempt.score,validUntil,recordedBy:req.actor!.id});
- await recordEvent(organizationId,attempt._id,"reviewed",req.actor!.id,{decision:p.data.decision,rationale:p.data.rationale,validUntil});
- res.json({attempt});
+ const reviewedAt=new Date(),validUntil=p.data.decision==="passed"?new Date(reviewedAt.getTime()+(attempt.templateSnapshot as any).validityDays*86400000):undefined;
+ const reviewed=await CompetencyAssessmentAttempt.findOneAndUpdate({_id:attempt._id,organizationId,status:"submitted",versionCounter:p.data.expectedVersion},{$set:{status:"reviewed",decision:p.data.decision,rationale:p.data.rationale,reviewedBy:req.actor!.id,reviewedAt,validUntil},$inc:{versionCounter:1}},{new:true,runValidators:true});
+ if(!reviewed)throw new AppError(409,"Assessment was reviewed concurrently");
+ await CompetencyQualification.create({organizationId,employeeId:reviewed.employeeId,skillId:reviewed.skillId,jobRoleId:reviewed.jobRoleId,attemptId:reviewed._id,status:p.data.decision==="passed"?"qualified":p.data.decision==="failed"?"not_qualified":"further_evidence",score:reviewed.score,validUntil,recordedBy:req.actor!.id});
+ await recordEvent(organizationId,reviewed._id,"reviewed",req.actor!.id,{decision:p.data.decision,rationale:p.data.rationale,validUntil});
+ res.json({attempt:reviewed});
 }));
 router.get("/competency-history",asyncHandler(async(req,res)=>{
  const employeeId=String(req.query.employeeId||""),skillId=String(req.query.skillId||"");
