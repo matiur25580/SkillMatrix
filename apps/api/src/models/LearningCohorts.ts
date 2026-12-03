@@ -33,3 +33,15 @@ enrollmentSchema.index({organizationId:1,employeeId:1,status:1});
 
 export const LearningCohort=(mongoose.models.LearningCohort as Model<any>)||mongoose.model("LearningCohort",cohortSchema);
 export const CohortEnrollment=(mongoose.models.CohortEnrollment as Model<any>)||mongoose.model("CohortEnrollment",enrollmentSchema);
+
+const enrollmentEventSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true},
+ cohortId:{type:Schema.Types.ObjectId,ref:"LearningCohort",required:true},
+ enrollmentId:{type:Schema.Types.ObjectId,ref:"CohortEnrollment",required:true},
+ eventType:{type:String,enum:["enrolled","waitlisted","promoted","cancelled"],required:true},
+ actorId:{type:Schema.Types.ObjectId,ref:"User",required:true},
+ occurredAt:{type:Date,required:true},
+ note:{type:String,trim:true,maxlength:500}
+},{versionKey:false});
+enrollmentEventSchema.index({organizationId:1,enrollmentId:1,occurredAt:1});
+export const CohortEnrollmentEvent=(mongoose.models.CohortEnrollmentEvent as Model<any>)||mongoose.model("CohortEnrollmentEvent",enrollmentEventSchema);
