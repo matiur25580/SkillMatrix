@@ -7,11 +7,25 @@ import {requireAuth} from "../middleware/auth.js";
 import {requireOrganizationPermission} from "../middleware/organizationAccess.js";
 import {LearningCohort,CohortEnrollment} from "../models/LearningCohorts.js";
 import {CohortAttendance,CohortAttendanceEvent} from "../models/LearningAttendance.js";
+import {summarizeCohortAttendance} from "../cohort-attendance-oversight.js";
 
 const router=Router({mergeParams:true});
 const validId=(value:string)=>mongoose.isValidObjectId(value);
 const tenant=(req:any)=>{if(!validId(String(req.params.organizationId)))throw new AppError(404,"Organization not found");return new mongoose.Types.ObjectId(req.params.organizationId);};
 router.use(requireAuth,requireOrganizationPermission("workforce:read"));
+
+
+router.get("/learning-cohorts/:cohortId/attendance/oversight",asyncHandler(async(req,res)=>{
+ if(!validId(String(req.params.cohortId)))throw new AppError(404,"Cohort not found");
+ const organizationId=tenant(req),cohort=await LearningCohort.findOne({_id:req.params.cohortId,organizationId}).select("_id code title startsAt endsAt status");
+ if(!cohort)throw new AppError(404,"Cohort not found");
+ const [enrolled,groups]=await Promise.all([
+  CohortEnrollment.countDocuments({organizationId,cohortId:cohort._id,status:"enrolled"}),
+  CohortAttendance.aggregate([{$match:{organizationId,cohortId:cohort._id}},{$group:{_id:"$status",count:{$sum:1}}}])
+ ]);
+ const counts=Object.fromEntries(groups.map((group:any)=>[group._id,group.count]));
+ res.json({oversight:{asOf:new Date().toISOString(),cohort,metrics:summarizeCohortAttendance({enrolled,counts})}});
+}));
 
 router.get("/learning-cohorts/:cohortId/attendance",asyncHandler(async(req,res)=>{
  if(!validId(String(req.params.cohortId)))throw new AppError(404,"Cohort not found");
