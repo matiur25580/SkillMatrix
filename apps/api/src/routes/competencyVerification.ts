@@ -19,7 +19,7 @@ router.post("/competency-assessment-templates",requireOrganizationPermission("wo
  const p=z.object({name:z.string().trim().min(3).max(120),description:z.string().trim().max(1000).optional(),passThreshold:z.number().min(1).max(5),validityDays:z.number().int().min(1).max(3650),criteria:z.array(z.object({key:z.string().regex(/^[a-zA-Z0-9_-]{2,40}$/),label:z.string().trim().min(3).max(240),weight:z.number().min(.1).max(10),required:z.boolean().default(true)})).min(1).max(30)}).safeParse(req.body);
  if(!p.success)throw new AppError(400,"Invalid competency template");if(new Set(p.data.criteria.map(c=>c.key)).size!==p.data.criteria.length)throw new AppError(400,"Criterion keys must be unique");
  const organizationId=org(req),latest=await CompetencyAssessmentTemplate.findOne({organizationId,name:p.data.name}).sort({version:-1}).select("version").lean();
- const template=await CompetencyAssessmentTemplate.create({organizationId,...p.data,version:(latest?.version||0)+1,createdBy:req.actor!.id});
+ const template=await CompetencyAssessmentTemplate.create({organizationId,...p.data,version:((latest as any)?.version||0)+1,createdBy:req.actor!.id});
  res.status(201).json({template});
 }));
 router.post("/competency-assessment-templates/:templateId/publish",requireOrganizationPermission("workforce:manage"),asyncHandler(async(req,res)=>{
