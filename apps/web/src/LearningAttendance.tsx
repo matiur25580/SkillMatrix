@@ -18,17 +18,19 @@ export default function LearningAttendance({token,organizationId}:{token:string;
  const [minutes,setMinutes]=useState(""),[note,setNote]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  async function load(){
   if(!selected)return;
-  const [e,a]=await Promise.all([
+  const [e,a,o]=await Promise.all([
    request<{items:Enrollment[]}>(base+"/learning-cohorts/"+selected+"/enrollments?limit=100",token),
-   request<{items:Attendance[]}>(base+"/learning-cohorts/"+selected+"/attendance?limit=100",token)
+   request<{items:Attendance[]}>(base+"/learning-cohorts/"+selected+"/attendance?limit=100",token),
+   request<{oversight:Oversight}>(base+"/learning-cohorts/"+selected+"/attendance/oversight",token)
   ]);
-  setEnrollments(e.items.filter(item=>item.status==="enrolled"));setAttendance(a.items);
+  setEnrollments(e.items.filter(item=>item.status==="enrolled"));setAttendance(a.items);setOversight(o.oversight);
  }
  useEffect(()=>{let live=true;request<{items:Cohort[]}>(base+"/learning-cohorts?limit=100",token).then(r=>{if(!live)return;setCohorts(r.items);setSelected(current=>current||r.items[0]?._id||"");}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[base,token]);
  useEffect(()=>{let live=true;if(selected)Promise.all([
   request<{items:Enrollment[]}>(base+"/learning-cohorts/"+selected+"/enrollments?limit=100",token),
-  request<{items:Attendance[]}>(base+"/learning-cohorts/"+selected+"/attendance?limit=100",token)
- ]).then(([e,a])=>{if(live){setEnrollments(e.items.filter(x=>x.status==="enrolled"));setAttendance(a.items);}}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[base,token,selected]);
+  request<{items:Attendance[]}>(base+"/learning-cohorts/"+selected+"/attendance?limit=100",token),
+  request<{oversight:Oversight}>(base+"/learning-cohorts/"+selected+"/attendance/oversight",token)
+ ]).then(([e,a,o])=>{if(live){setEnrollments(e.items.filter(x=>x.status==="enrolled"));setAttendance(a.items);setOversight(o.oversight);}}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[base,token,selected]);
  async function submit(event:FormEvent){
   event.preventDefault();if(!selected||!enrollmentId)return;
   setBusy(true);setError("");setNotice("");
