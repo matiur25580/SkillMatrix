@@ -54,3 +54,12 @@ No automated training recommendations, inferred skills, employee rankings, promo
 - [x] Keep attendance records immutable through the API and append an actor-attributed event
 - [x] Provide bounded, status-filterable attendance history and an HR workspace
 - [ ] Complete exact-head CI and review
+
+
+## M12 acceptance criteria
+- [x] Add tenant-scoped cohort attendance oversight aggregation
+- [x] Report active enrollments, attendance status counts, missing records and bounded percentages
+- [x] Handle empty cohorts with null percentages and cap displayed rates at 100%
+- [x] Add React attendance oversight metrics and explicit calculation boundaries
+- [x] Add deterministic calculation tests and milestone documentation
+- [ ] Complete exact-head CI and review
