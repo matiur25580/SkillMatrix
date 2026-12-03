@@ -28,7 +28,6 @@ export default function LearningAttendance({token,organizationId}:{token:string;
   request<{items:Enrollment[]}>(base+"/learning-cohorts/"+selected+"/enrollments?limit=100",token),
   request<{items:Attendance[]}>(base+"/learning-cohorts/"+selected+"/attendance?limit=100",token)
  ]).then(([e,a])=>{if(live){setEnrollments(e.items.filter(x=>x.status==="enrolled"));setAttendance(a.items);}}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[base,token,selected]);
- const recorded=new Set(attendance.map(x=>typeof x.employeeId==="object"?x.employeeId?.employeeCode:""));
  async function submit(event:FormEvent){
   event.preventDefault();if(!selected||!enrollmentId)return;
   setBusy(true);setError("");setNotice("");
