@@ -110,6 +110,10 @@ A development plan snapshots the employee's recorded proficiency when assigned. 
 Skill scores are transparent decision-support signals, not automated employment decisions. No hidden employee ranking, inferred sensitive traits, or unsupported certification verification is included.
 
 
+## Milestone 9 — Development plan deadline governance
+New development plans require a future due date. The learning workspace reports overdue, due-soon (30-day), on-track and legacy-unscheduled plans. Managers can reschedule open plans only with a reason; each change is appended to the plan audit history. Completed and cancelled plans cannot be rescheduled. Historical plans without deadlines are preserved and reported separately.
+\n\n## Milestone 10 — Learning cohort capacity & enrollment governance\n\nHR administrators can schedule capacity-limited cohorts against published learning programs, enroll active employees, maintain an ordered waitlist, and manually promote the earliest waitlisted employee when a seat becomes available. Seat reservation is an atomic conditional update, and enrollment lifecycle events are append-only and actor-attributed.\n\nSee [Milestone 10 cohort capacity and enrollment](docs/milestone-10-learning-cohort-capacity-enrollment.md).\n
+
 ---
 
 ## Product brief and intended users

@@ -30,3 +30,24 @@ All routes are mounted below /api/v1/organizations/:organizationId/workforce and
 | PATCH | /development-plans/:planId/status | Approve, start, complete or cancel |
 | GET | /development-plans/:planId/events | Read lifecycle history |
 | GET | /learning-impact?from=&to= | Aggregated program/skill impact scorecard |
+
+
+## Milestone 9: Development plan deadline governance
+
+- New development plans require a future due date.
+- The manager workspace displays due dates and a tenant-scoped health summary: overdue, due within 30 days, on track, legacy plans without deadlines, completed and cancelled.
+- Plan lists support explicit `overdue=true|false` filters; overdue means an open plan with a due date earlier than the current server time.
+- Managers may reschedule open plans only by providing a future due date and a reason of 10–1,000 characters.
+- Every reschedule creates an append-only, actor-attributed `deadline_changed` event with prior/new dates and the reason.
+- Completed and cancelled plans cannot be rescheduled.
+- Historical plans without a due date remain readable and are reported separately as legacy-unscheduled; no deadline is invented for historical records.
+
+### API additions
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /development-plan-health | Tenant-scoped deadline health counts; due-soon window is 30 days |
+| GET | /development-plans?overdue=true\|false | Filter open plans by deadline state |
+| PATCH | /development-plans/:planId/due-date | Reschedule an open plan with a mandatory reason |
+
+No automatic reminders, email/SMS delivery, employee scoring, or inferred performance decisions are introduced.

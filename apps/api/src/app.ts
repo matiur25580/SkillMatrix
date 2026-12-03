@@ -10,6 +10,8 @@ import workforceRoutes from "./routes/workforce.js";
 import skillIntelligenceRoutes from "./routes/skillIntelligence.js";
 import credentialIntelligenceRoutes from "./routes/credentialIntelligence.js";
 import learningDevelopmentRoutes from "./routes/learningDevelopment.js";
+import learningCohortRoutes from "./routes/learningCohorts.js";
+import learningAttendanceRoutes from "./routes/learningAttendance.js";
 export function createApp(){
  const app=express();
  app.disable("x-powered-by");
@@ -24,6 +26,8 @@ export function createApp(){
  app.use("/api/v1/organizations/:organizationId/workforce",skillIntelligenceRoutes);
  app.use("/api/v1/organizations/:organizationId/workforce",credentialIntelligenceRoutes);
  app.use("/api/v1/organizations/:organizationId/workforce",learningDevelopmentRoutes);
+ app.use("/api/v1/organizations/:organizationId/workforce",learningCohortRoutes);
+ app.use("/api/v1/organizations/:organizationId/workforce",learningAttendanceRoutes);
  app.use(notFoundHandler);
  app.use(errorHandler);
  return app;
