@@ -3,8 +3,8 @@ import {Membership,type OrganizationRole} from "../models/Membership.js";
 import {Organization} from "../models/Organization.js";
 import {AppError} from "./errors.js";
 import {asyncHandler} from "./asyncHandler.js";
-export type OrganizationPermission="organization:read"|"members:read"|"members:manage"|"workforce:read"|"workforce:manage";
-const permissions:Record<OrganizationRole,OrganizationPermission[]>={owner:["organization:read","members:read","members:manage","workforce:read","workforce:manage"],hr_admin:["organization:read","members:read","members:manage","workforce:read","workforce:manage"],department_manager:["organization:read"],assessor:["organization:read"],employee:["organization:read"],auditor:["organization:read"]};
+export type OrganizationPermission="organization:read"|"members:read"|"members:manage"|"workforce:read"|"workforce:manage"|"workforce:assess";
+const permissions:Record<OrganizationRole,OrganizationPermission[]>={owner:["organization:read","members:read","members:manage","workforce:read","workforce:manage","workforce:assess"],hr_admin:["organization:read","members:read","members:manage","workforce:read","workforce:manage","workforce:assess"],department_manager:["organization:read"],assessor:["organization:read","workforce:assess"],employee:["organization:read"],auditor:["organization:read"]};
 declare global { namespace Express { interface Request { membership?:{id:string;organizationId:string;userId:string;role:OrganizationRole}; } } }
 export const requireOrganizationPermission=(permission:OrganizationPermission):RequestHandler=>asyncHandler(async(req,_res,next)=>{
  if(!req.actor) throw new AppError(401,"Authentication required");
