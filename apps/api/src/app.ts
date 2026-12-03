@@ -12,6 +12,7 @@ import credentialIntelligenceRoutes from "./routes/credentialIntelligence.js";
 import learningDevelopmentRoutes from "./routes/learningDevelopment.js";
 import learningCohortRoutes from "./routes/learningCohorts.js";
 import learningAttendanceRoutes from "./routes/learningAttendance.js";
+import competencyVerificationRoutes from "./routes/competencyVerification.js";
 export function createApp(){
  const app=express();
  app.disable("x-powered-by");
@@ -28,6 +29,7 @@ export function createApp(){
  app.use("/api/v1/organizations/:organizationId/workforce",learningDevelopmentRoutes);
  app.use("/api/v1/organizations/:organizationId/workforce",learningCohortRoutes);
  app.use("/api/v1/organizations/:organizationId/workforce",learningAttendanceRoutes);
+ app.use("/api/v1/organizations/:organizationId/workforce",competencyVerificationRoutes);
  app.use(notFoundHandler);
  app.use(errorHandler);
  return app;
