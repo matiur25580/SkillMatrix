@@ -10,7 +10,7 @@
 | M6 | Role capability standards and deterministic skill gap analysis | Complete |
 | M7 | Learning programs, explicit development plans, approval lifecycle and manager-assessed outcomes | Implementation and MongoDB integration coverage under CI validation |
 | M8 | Aggregated learning impact and proficiency improvement scorecards | Complete |
-| M9 | Development plan deadlines, overdue visibility, health summaries and audited rescheduling | Implemented; CI validation pending |
+| M9 | Development plan deadlines, overdue visibility, health summaries and audited rescheduling | Complete |\n| M10 | Learning cohort scheduling, seat capacity, enrollment, waitlist and audited promotion | Implemented; CI validation pending |
 
 ## M7 acceptance criteria
 - [x] Tenant-scoped learning programs and unique organization codes
@@ -45,3 +45,4 @@ No automated training recommendations, inferred skills, employee rankings, promo
 - [x] Add MongoDB integration coverage and React deadline workspace
 - [ ] Complete exact-head CI and review
 
+\n## M10 acceptance criteria\n- [x] Create tenant-scoped cohorts only from published learning programs\n- [x] Validate future schedule, date range and bounded capacity\n- [x] Atomically reserve seats so concurrent enrollments cannot exceed capacity\n- [x] Add duplicate-safe employee enrollment and ordered waitlist positions\n- [x] Promote the earliest waitlisted employee only when a seat is available\n- [x] Release reserved capacity on cancellation and preserve waitlist state\n- [x] Record append-only actor-attributed enrollment events\n- [x] Add tenant isolation, capacity, waitlist and promotion integration tests\n- [x] Add HR cohort management workspace and milestone documentation\n- [ ] Complete exact-head CI and review\n
