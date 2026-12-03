@@ -46,3 +46,11 @@ No automated training recommendations, inferred skills, employee rankings, promo
 - [ ] Complete exact-head CI and review
 
 \n## M10 acceptance criteria\n- [x] Create tenant-scoped cohorts only from published learning programs\n- [x] Validate future schedule, date range and bounded capacity\n- [x] Atomically reserve seats so concurrent enrollments cannot exceed capacity\n- [x] Add duplicate-safe employee enrollment and ordered waitlist positions\n- [x] Promote the earliest waitlisted employee only when a seat is available\n- [x] Release reserved capacity on cancellation and preserve waitlist state\n- [x] Record append-only actor-attributed enrollment events\n- [x] Add tenant isolation, capacity, waitlist and promotion integration tests\n- [x] Add HR cohort management workspace and milestone documentation\n- [ ] Complete exact-head CI and review\n
+
+## M11 acceptance criteria
+- [x] Record one attendance outcome per active cohort enrollment with actor and timestamp
+- [x] Enforce organization, cohort and enrollment ownership on every write/read
+- [x] Reject pre-start recording, invalid status/minute combinations and minutes beyond scheduled duration
+- [x] Keep attendance records immutable through the API and append an actor-attributed event
+- [x] Provide bounded, status-filterable attendance history and an HR workspace
+- [ ] Complete exact-head CI and review
